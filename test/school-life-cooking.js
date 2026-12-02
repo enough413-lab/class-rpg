@@ -1,8 +1,8 @@
 import {createCookingStorage} from './school-life-cooking-storage.js?v=20261123-harvest-uses';
 import {SOUP_SVG} from './school-life-cooking-art.js?v=20261123-harvest-uses';
 export const COOK_TARGET=Object.freeze({id:'cookingTable',x:1035,y:580,label:'작은 요리대',action:'요리',kind:'cook'});
-export function drawCookingTable(g){
- g.save();g.translate(980,510);g.lineWidth=3;g.strokeStyle='#795b3e';
+export function drawCookingTable(g,point={x:980,y:510}){
+ g.save();g.translate(point.x,point.y);g.lineWidth=3;g.strokeStyle='#795b3e';
  g.fillStyle='#bd8b56';for(const x of [-51,39]){g.fillRect(x,8,12,45);g.strokeRect(x,8,12,45);}
  g.fillStyle='#d7a76a';g.beginPath();g.roundRect(-64,-5,128,19,5);g.fill();g.stroke();
  g.fillStyle='#52665c';g.beginPath();g.roundRect(-43,-13,63,13,4);g.fill();g.stroke();

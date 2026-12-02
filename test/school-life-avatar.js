@@ -42,7 +42,13 @@ export function createLifeAvatar(){
  function original(g,part='all'){const [x,y,w,h]=frontGeometry();for(const i of sources)if(readable(i)&&(part==='all'||(part==='hairFront'?i.id==='avatarHairFront':part==='hairBack'?i.id==='avatarHairBack':part==='clothes'?['avatarTop','avatarBottom'].includes(i.id):part==='bottom'?i.id==='avatarBottom':part==='feet'?['avatarBase','avatarShoes'].includes(i.id):!i.id.includes('Hair')))){const scale=133/i.naturalHeight;g.drawImage(i,-x/w*i.naturalWidth*scale,-y/h*133,i.naturalWidth*scale,133);}if(!sources.length){g.fillStyle='#ebc69f';g.fillRect(-12,-50,24,50);}}
  function ensureRig(direction){if(direction==='d'&&!rigs.d&&sources.every(readable))rigs.d=createWalkRig(canvasImage(g=>original(g,'body')),canvasImage(g=>original(g,'hairFront')),'d',chosen,canvasImage(g=>original(g,'clothes')),canvasImage(g=>original(g,'hairBack')),canvasImage(g=>original(g,'bottom')),canvasImage(g=>original(g,'feet')));}
  function drawCore(g,direction='d',motion=null){
-  lastDirection=direction;if(Number.isFinite(motion?.seated)){if(status==='ready'){ensureRig(direction);if(rigs[direction]){lastMotion={seated:motion.seated};rigs[direction].drawSeat(g,motion.seated);return true;}}const d=status==='ready'?direction:'d';if(!seatRigs[d]){const source=d==='d'?canvasImage(g=>original(g)):sprites[d];if(source)seatRigs[d]=createSeatRig(source,d,chosen||{});}if(seatRigs[d]){lastMotion={seated:motion.seated};seatRigs[d].draw(g,motion.seated);return status==='ready';}}lastMotion=status==='ready'?(motion?.action?{action:{...motion.action},facing:motion.facing}:motion?.walking?{phase:motion.phase,carry:!!motion.carry}:null):null;
+  lastDirection=direction;if(Number.isFinite(motion?.seated)){if(status==='ready'){ensureRig(direction);if(rigs[direction]){lastMotion={seated:motion.seated};rigs[direction].drawSeat(g,motion.seated);return true;}}const d=status==='ready'?direction:'d';// Catalog layers can finish loading after the first seated frame.
+   const readyLayers=d==='d'?sources.map(readable).join(','):d;
+   if(!seatRigs[d]||seatRigs[d].readyLayers!==readyLayers){
+    const source=d==='d'?canvasImage(g=>original(g)):sprites[d];
+    if(source)seatRigs[d]={readyLayers,rig:createSeatRig(source,d,chosen||{})};
+   }
+   if(seatRigs[d]){lastMotion={seated:motion.seated};seatRigs[d].rig.draw(g,motion.seated);return status==='ready';}}lastMotion=status==='ready'?(motion?.action?{action:{...motion.action},facing:motion.facing}:motion?.walking?{phase:motion.phase,carry:!!motion.carry}:null):null;
   if(lastMotion){ensureRig(direction);if(rigs[direction]){if(lastMotion.action)rigs[direction].drawAction(g,lastMotion.action,lastMotion.facing);else rigs[direction].draw(g,lastMotion.phase,lastMotion.carry);return true;}lastMotion=null;}if(direction==='d'||status!=='ready'){original(g);return false;}
   if(!sprites[direction]){original(g);return false;}g.drawImage(sprites[direction],-64,-145,128,160);return true;
  }

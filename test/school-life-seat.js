@@ -22,9 +22,9 @@ export function createSeatRig(source,direction,selection={}){
 }
 
 export const SEATS={bench:{id:'bench',x:925,y:580,entry:{x:925,y:616}},library:{id:'library',x:1160,y:804,entry:{x:1160,y:832}}};
-export function createSeating(){
+export function createSeating(resolveSeat=id=>SEATS[id]){
  let current=null;
- function start(id,position,look,t,reduced=false){const target=SEATS[id];if(!target||current)return false;current={id,origin:{...position},originLook:look,target,phase:'enter',at:t,reduced};return true;}
+ function start(id,position,look,t,reduced=false){const found=resolveSeat(id);if(!found||current)return false;const target={...found,entry:{...found.entry}};current={id,origin:{...position},originLook:look,target,phase:'enter',at:t,reduced};return true;}
  function view(t,reduced=false){if(!current)return null;if(reduced)current.reduced=true;const s=current,target=s.target;
   if(s.phase==='enter'){
    const p=s.reduced?1:clamp((t-s.at)/1100);if(p>=1){s.phase='rest';s.at=t;}

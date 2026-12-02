@@ -1,6 +1,9 @@
+import {createRoomFurniture} from './school-life-room-furniture.js';
+import {sceneBlocked} from './school-life-space.js?v=20261201-space';
+import {sceneObject} from './school-life-objects.js?v=20261130-objects';
 import {createMarket} from './school-life-market.js?v=20261124-market';
 import {harvestCapacity} from './school-life-harvest-capacity.js?v=20261123-harvest-capacity';
-import {createCooking,drawCookingTable,COOK_TARGET} from './school-life-cooking.js?v=20261123-harvest-capacity';
+import {createCooking,drawCookingTable} from './school-life-cooking.js?v=20261123-harvest-capacity';
 import {createFlowerDisplay,drawClassroomVase,VASE_TARGET} from './school-life-flower-display.js?v=20261123-harvest-capacity';
 import {createSeedShop} from './school-life-seed-shop.js?v=20261124-market';
 import {CROPS,cropOf,cropPolicy} from './school-life-crops.js?v=20261118-seeds';
@@ -10,7 +13,7 @@ import {PLANT_MS,plantingFrame,drawPlanting} from './school-life-planting.js?v=2
 import {selectedToolTarget,drawToolTarget} from './school-life-tool-target.js?v=20261117-plant';
 import {createGroundStorage} from './school-life-ground-storage.js?v=20261117-plant';
 import {groundCell,groundAllowed,groundObstructed,retainedFlowerSite} from './school-life-ground-map.js?v=20261117-plant';
-import {residentUse,paintResidentActivity} from './school-life-residents.js?v=20261125-resident-activity';
+import {residentUse,paintResidentActivity,createResidentGreeting,paintResidentGreeting} from './school-life-residents.js?v=20261125-resident-greeting';
 import {workerScene,workerLayers} from './school-life-workers.js?v=20261112-workers';
 import {createFacilityRepair,REPAIR_MS,constructionView,constructionLayers} from './school-life-repair.js?v=20261113-construction';
 import {createDoorAction,drawDoorKey,DOOR_MS} from './school-life-door.js?v=20261112-door';
@@ -36,9 +39,11 @@ import {createSchoolMemories} from './school-life-memories.js?v=20261123-residen
 import {createLifePrologue} from './school-life-prologue.js?v=20261110-replay';
 import {createLifeFeedback,drawWater,lookDirection,VECTORS} from './school-life-feedback.js?v=20261112-door';
 import {installLifeNotebook} from './school-life-notebook.js?v=20261124-collection';
-import {createSchoolLifeSync} from './school-life-sync.js?v=20261113-construction';
+import {createSchoolLifeSync} from './school-life-sync.js?v=20261202-discovery-test';
 import {installSchoolOpening} from './school-life-opening.js?v=20261123-residents';
-import {freshLife,readLife,PROJECTS,WEEDS,BRANCHES,FLOWERS,DUST,FLOWER_NAMES,FISH_NAMES,projectRequirement} from './school-life-state.js?v=20261118-seeds';
+import {createFirstClass} from './school-life-first-class.js?v=20261201-first-class';
+import {createSchoolDiscovery} from './school-life-discovery.js?v=20261202-discovery-route';
+import {freshLife,readLife,PROJECTS,WEEDS,BRANCHES,FLOWERS,DUST,FLOWER_NAMES,FISH_NAMES,projectRequirement} from './school-life-state.js?v=20261202-discovery-test';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={leaf:'<path d="M6 25C1 9 17 3 29 4c0 15-6 27-19 23M6 29 23 11M14 21l-1-8m1 8 9-1"/>',bag:'<path d="M10 10V8a6 6 0 0 1 12 0v2M8 10h16l3 19H5zM6 17h20M12 19v4h8v-4"/>',book:'<path d="M16 8C11 4 6 4 3 5v22c4-1 8-1 13 2 5-3 9-3 13-2V5c-5-1-9-1-13 3v21M7 11h5m-5 5h5m8-5h5m-5 5h5"/>',map:'<path d="m3 7 9-3 9 3 8-3v23l-8 3-9-3-9 3zM12 4v23M21 7v23M5 20l4-5 7 4 9-8"/>',exit:'<path d="M13 4H5v25h8M14 9l8 7-8 7m-4-7h18"/>',sound:'<path d="m4 12 7 0 8-7v24l-8-8H4zM24 10c5 3 5 9 0 12"/>',flower:'<path d="M16 30V18m0 8-8-5m8 2 7-5"/><path fill="#efb4ab" d="M16 5c8-8 12 2 6 6 11 0 8 12 0 9 2 10-10 10-10 1-9 5-13-6-5-10-6-7 3-13 9-6Z"/><circle cx="16" cy="13" r="4" fill="#f5d374"/>',wood:'<path d="m6 29 6-14 0-11m0 16 12-9m-8 6 10 3M6 29l6 1 7-14"/>',fish:'<path d="M6 16c8-15 18-11 23 0-5 11-15 15-23 0L1 9v14z"/><circle cx="23" cy="14" r="1"/>'};
 const svg=name=>`<svg viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||icons.leaf}</svg>`;
@@ -48,7 +53,7 @@ export function installSchoolLife(ctx){
  if(window.schoolLife)return window.schoolLife;
  const css=document.createElement('link');css.rel='stylesheet';css.href='./school-life.css?v=20261123-pixel-v2';document.head.append(css);
  const host=document.createElement('dialog');host.id='schoolLife';host.setAttribute('aria-label','우리학교 다시, 봄');
- host.innerHTML=`<canvas id="lifeCanvas" aria-label="직접 걸어 다니는 학교 마을" tabindex="-1"></canvas><section class="life-title" id="lifeTitle"><div class="life-logo"><small>우리학교</small><h1>다시, <i>봄</i></h1></div><button class="life-start" id="lifeStart" disabled>불러오는 중…</button><p class="life-title-profile" id="lifeTitleProfile"></p><div class="life-title-note" id="lifeTitleNote">저장 기록 불러오는 중</div><div class="life-corner"><button class="life-round" data-life="sound" aria-label="소리 켜기" aria-pressed="false">${svg('sound')}</button><button class="life-round" data-life="exit" aria-label="학교생활 화면으로 나가기">${svg('exit')}</button></div></section><div class="life-hud" id="lifeHud" hidden><div class="life-place"><strong id="lifePlace"></strong><span id="lifeClock"></span></div><div class="life-level" id="lifeLevel"></div><button class="life-task" id="lifeTask" data-life="journal" aria-label="받은 부탁 펼치기"></button><div class="life-corner"><button class="life-round" data-life="bag" aria-label="도구 주머니">${svg('bag')}</button><button class="life-round" data-life="journal" aria-label="학교 수첩">${svg('book')}</button><button class="life-round" data-life="map" aria-label="학교 지도">${svg('map')}</button></div><div class="life-controls" aria-label="걷기"><button class="life-dir" data-dir="u" aria-label="위로 걷기">↑</button><button class="life-dir" data-dir="l" aria-label="왼쪽으로 걷기">←</button><button class="life-dir" data-dir="d" aria-label="아래로 걷기">↓</button><button class="life-dir" data-dir="r" aria-label="오른쪽으로 걷기">→</button></div><span class="life-name" id="lifePlayerName"></span><span class="life-name" id="lifeNpcName" hidden></span><div class="life-prompt" id="lifePrompt"></div><button class="life-use" id="lifeUse" hidden disabled aria-label="가까운 대상의 행동"><span id="lifeUseText"></span><small>E / Enter</small></button><button class="life-tool" id="lifeTool" hidden aria-label="물뿌리개 사용"><span>물 주기</span><small>E</small></button><div class="life-toast" id="lifeToast" role="status" hidden></div><div class="life-save-error" id="lifeSaveError" role="alert" hidden><span></span><button data-life="retry">다시 저장</button></div><div class="life-fish" id="lifeFish" hidden></div></div><div class="life-overlay" id="lifeOverlay" hidden></div><div class="life-sr" id="lifeAnnounce" role="status" aria-live="polite"></div>`;
+ host.innerHTML=`<canvas id="lifeCanvas" aria-label="직접 걸어 다니는 학교 마을" tabindex="-1"></canvas><section class="life-title" id="lifeTitle"><div class="life-logo"><small>우리학교</small><h1>다시, <i>봄</i></h1></div><button class="life-start" id="lifeStart" disabled>불러오는 중…</button><p class="life-title-profile" id="lifeTitleProfile"></p><div class="life-title-note" id="lifeTitleNote">저장 기록 불러오는 중</div><div class="life-corner"><button class="life-round" data-life="sound" aria-label="소리 켜기" aria-pressed="false">${svg('sound')}</button><button class="life-round" data-life="exit" aria-label="학교생활 화면으로 나가기">${svg('exit')}</button></div></section><div class="life-hud" id="lifeHud" hidden><div class="life-place"><strong id="lifePlace"></strong><span id="lifeClock"></span></div><div class="life-level" id="lifeLevel"></div><button class="life-task" id="lifeTask" data-life="task" aria-label="받은 부탁 펼치기"></button><div class="life-corner"><button class="life-round" data-life="bag" aria-label="도구 주머니">${svg('bag')}</button><button class="life-round" data-life="journal" aria-label="학교 수첩">${svg('book')}</button><button class="life-round" data-life="map" aria-label="학교 지도">${svg('map')}</button></div><div class="life-controls" aria-label="걷기"><button class="life-dir" data-dir="u" aria-label="위로 걷기">↑</button><button class="life-dir" data-dir="l" aria-label="왼쪽으로 걷기">←</button><button class="life-dir" data-dir="d" aria-label="아래로 걷기">↓</button><button class="life-dir" data-dir="r" aria-label="오른쪽으로 걷기">→</button></div><span class="life-name" id="lifePlayerName"></span><span class="life-name" id="lifeNpcName" hidden></span><div class="life-prompt" id="lifePrompt"></div><button class="life-use" id="lifeUse" hidden disabled aria-label="가까운 대상의 행동"><span id="lifeUseText"></span><small>E / Enter</small></button><button class="life-tool" id="lifeTool" hidden aria-label="물뿌리개 사용"><span>물 주기</span><small>E</small></button><div class="life-toast" id="lifeToast" role="status" hidden></div><div class="life-save-error" id="lifeSaveError" role="alert" hidden><span></span><button data-life="retry">다시 저장</button></div><div class="life-fish" id="lifeFish" hidden></div></div><div class="life-overlay" id="lifeOverlay" hidden></div><div class="life-sr" id="lifeAnnounce" role="status" aria-live="polite"></div>`;
  document.body.append(host);
  const $=id=>host.querySelector('#'+id),canvas=$('lifeCanvas'),g=canvas.getContext('2d'),overlay=$('lifeOverlay');
  let mode='title',state=freshLife(),owner='',ownerToken='',readError=false,saveError=false,cloudStatus='loading',ownWrite=false,pos={x:800,y:725},keys=new Set(),path=[],near=null,nearId='',frame=0,lastTime=0,clock=0,scene='room',facing=1,jump=0,moving=false,fish=null,effect=[],toastTimer=0,actionUntil=0,focusBack=null,audio=null,sound=false,audioTimer=0,stopped=false,heldTool='',gesture=null;
@@ -69,7 +74,7 @@ export function installSchoolLife(ctx){
  const gestureDuration=()=>gesture?.kind==='plant'?PLANT_MS:gesture?.kind==='harvest'?HARVEST_MS:ACTION_MS;
  function working(t=performance.now()){return market.saving()||cooking.saving()||flowerDisplay.saving()||seedShop.saving()||garden.snapshot().status==='saving'||cloudStatus==='saving'&&!!buildIntent||repair.active(t,reduced.matches)||doorAction.active(t,reduced.matches)||!!gesture&&['weed','branch','dust','plant','water','window','dig','harvest'].includes(gesture.kind)&&t-gesture.at<gestureDuration();}
  function workControls(t=performance.now()){
-  const seat=seating.snapshot(),locked=working(t)||!!seat&&seat.phase!=='rest',menus=locked||!!seat,key=locked+'|'+menus;if(key!==workControlsLocked){workControlsLocked=key;host.querySelectorAll('[data-dir]').forEach(b=>b.disabled=locked);host.querySelectorAll('[data-life=bag],[data-life=journal],[data-life=map]').forEach(b=>b.disabled=menus);}
+  const seat=seating.snapshot(),locked=working(t)||!!seat&&seat.phase!=='rest',menus=locked||!!seat,key=locked+'|'+menus;if(key!==workControlsLocked){workControlsLocked=key;host.querySelectorAll('[data-dir]').forEach(b=>b.disabled=locked);host.querySelectorAll('[data-life=bag],[data-life=journal],[data-life=map],[data-life=task]').forEach(b=>b.disabled=menus);}
   $('lifeUse').disabled=locked||(!near&&!seat);$('lifeTool').disabled=locked||!!seat;
  }
  function seatInput(){if(!seating.active())return false;seating.stand(performance.now(),reduced.matches);keys.clear();path=[];jump=0;return true;}
@@ -86,9 +91,14 @@ export function installSchoolLife(ctx){
  // their original endpoint and request receipt; enrolled constructions remain guarded.
  const cloud=createSchoolLifeSync({host,getIdentity:()=>({id:ctx.getStudent()?.id,token:ctx.getToken?.()}),rpc:args=>ctx.db.rpc(!args.p_action&&args.p_state?.projects.includes('school')?'student_school_life_save':'student_school_life_build',args),onChange:cloudChanged});
  const saveKey=()=>`classRpgSchoolLife_v1_${owner}`;
+ const discovery=createSchoolDiscovery({mode:ctx.discoveryMode,state:()=>state,mutate,talk,book,arrive:discoverSchool,toast,
+  animate:task=>beginGesture({kind:task.gesture,x:task.x,y:task.y,from:{...pos},direction:look,color:'#fbe3a1'}),
+  walkTo:point=>navigate(point.x,point.y)});
+ const firstClass=createFirstClass({opening:()=>state.opening,talk,book,overlay:()=>overlay});
  const opening=installSchoolOpening({state:()=>state,residentGreeting:()=>residents().saessak?.activity==='bench'?'이제 삐걱거리지 않네.\n옆자리 비어 있어.':null,mutate,talk,react,windowMotion,windowOpened,weedPulling:()=>gesture?.kind==='weed'&&working(),wishChoice:()=>({label:'이 학교 말인데',run:()=>wish.open('saessak')}),remember:(npc,text)=>wish.remember(npc,text),conversation:showConversation,toast,burst,tone,invitation:readInvitation,invitationActive:()=>invitation.active(),thought:mark=>feedback.notice(mark),doorView:()=>doorAction.view(performance.now(),reduced.matches),unlock:()=>{clearReaction();gesture=null;doorAction.start(pos);feedback.unlock(performance.now(),reduced.matches);keys.clear();path=[];jump=0;workControls();tone(660,.3);laterToast('교실 문이 열렸다.',reduced.matches?350:DOOR_MS);}});
  const wish=createSchoolWish({identity:()=>({id:ctx.getStudent()?.id,token:ctx.getToken?.()}),rpc:args=>ctx.db.rpc('student_school_life_wish',args),talk,hide:hideOverlay,overlay,valid});
  const memories=createSchoolMemories({talk,book,overlay:()=>overlay});
+ const greetings=createResidentGreeting();
  const rain=createSchoolRain(),rainAmbience=createRainAmbience(),foley=makeSchoolFoley();
  let rainy=false,daylight=schoolDaylight(),residentDaylight=daylight,nextWeatherCheck=0;
  const story=createSchoolStory({rain,playFoley,isRainy:()=>rainy,daylight:()=>daylight,identity:()=>({id:ctx.getStudent()?.id,token:ctx.getToken?.()}),rpc:args=>ctx.db.rpc('student_school_life_story',args),original:()=>state,overlay:()=>overlay,assets:()=>assets,avatars:()=>avatar,drawAvatar:(g,d,m)=>playerAvatar.draw(g,d,m),avatarHand:(d,f,m)=>playerAvatar.hand(d,f,m),reduced:()=>reduced.matches,nickname:()=>ctx.getStudent()?.nickname||'모험가',valid:()=>valid()&&mode==='play'&&cloudStatus==='ready'&&!syncVisible(),changed:()=>{refresh();},talk,book,hide:hideOverlay,toast,tone,wishMemory:npc=>wish.remember(npc,''),wish:npc=>wish.open(npc)});
@@ -118,7 +128,7 @@ export function installSchoolLife(ctx){
   finished:async()=>{await Promise.allSettled([garden.read(),ctx.refresh?.()]);market.refreshView();}
  });
  const flowerDisplay=createFlowerDisplay({identity:()=>({id:ctx.getStudent()?.id,token:ctx.getToken?.()}),rpc:args=>ctx.db.rpc('student_school_life_flower_display',args),valid:()=>valid()&&host.open,reachable:()=>mode==='play'&&scene==='classroom'&&distance(pos,VASE_TARGET)<76,ready:()=>garden.snapshot().status==='ready'&&garden.snapshot().enrolled&&cloudStatus==='ready',gardenPanel,overlay:()=>overlay,book,changed:()=>{nearId=null;},finished:async()=>{await garden.read();flowerDisplay.refreshView();}});
- const cooking=createCooking({identity:()=>({id:ctx.getStudent()?.id,token:ctx.getToken?.()}),rpc:args=>ctx.db.rpc('student_school_life_cooking',args),valid:()=>valid()&&host.open,reachable:()=>mode==='play'&&scene==='room'&&distance(pos,COOK_TARGET)<76,ready:()=>garden.snapshot().status==='ready'&&garden.snapshot().enrolled&&cloudStatus==='ready',gardenPanel,overlay:()=>overlay,book,finished:async()=>{await garden.read();cooking.refreshView();}});
+ const cooking=createCooking({identity:()=>({id:ctx.getStudent()?.id,token:ctx.getToken?.()}),rpc:args=>ctx.db.rpc('student_school_life_cooking',args),valid:()=>valid()&&host.open,reachable:()=>mode==='play'&&scene==='room'&&distance(pos,roomFurniture.get('cookingTable').target)<76,ready:()=>garden.snapshot().status==='ready'&&garden.snapshot().enrolled&&cloudStatus==='ready',gardenPanel,overlay:()=>overlay,book,finished:async()=>{await garden.read();cooking.refreshView();}});
  const flowers=()=>garden.snapshot().enrolled?garden.snapshot().plants:state.flowers;
  const lifeView=()=>({...state,flowers:flowers()});
  function gardenChanged(s){
@@ -196,11 +206,11 @@ export function installSchoolLife(ctx){
   if(sent){beginGesture({...target,kind:'dig',tool:heldTool,cover,from:{...pos},direction:look});actionUntil=performance.now()+ACTION_MS;}
  }
  const names={room:'나의 작은 방',campus:'봄빛 학교',classroom:'우리 교실'};
- const manifest={carrot:'maps/life/carrot-v1.webp',radish:'maps/life/radish-v1.webp',carrotPlanted:'maps/life/carrot-planted-v1.webp',radishPlanted:'maps/life/radish-planted-v1.webp',saessakSeated:'maps/npcs/saessak-seated-v1.webp',workers:'maps/npcs/squirrel-workers-v1.webp',woods:'maps/life/woods-pixel-v1.webp',bellFrame:'maps/life/bell-frame-v1.webp',saessakPoint:'maps/npcs/saessak-point-v1.webp',toriNote:'maps/npcs/tori-note-v1.webp',duri:'maps/npcs/duri-anime-v2.webp',prologueBell:'maps/life/prologue-bell-v1.webp',invitation:'maps/life/invitation-harmony-v2.webp',campus:'maps/life/campus-pixel-v1.webp',restored:'maps/life/restored-pixel-v1.webp',room:'maps/life/room-pixel-v1.webp',classroom:'maps/life/classroom-pixel-v1.webp',classroomClosed:'maps/life/classroomClosed-pixel-v1.webp',saessak:'maps/npcs/saessak-anime-v2.webp',tori:'maps/npcs/tori-anime-v2.webp',bench:'maps/life/bench-harmony-v2.webp',weed:'maps/life/weed-harmony-v2.webp',branch:'maps/life/branch-harmony-v2.webp',soil:'maps/life/soil-harmony-v2.webp',sprout:'maps/life/sprout-harmony-v2.webp',flower:'maps/life/flower-harmony-v2.webp',flowerPink:'maps/life/flowerPink-harmony-v2.webp',flowerBlue:'maps/life/flowerBlue-harmony-v2.webp',brokenBench:'maps/life/brokenBench-harmony-v2.webp',readingNook:'maps/life/readingNook-harmony-v2.webp',lantern:'maps/life/lantern-harmony-v2.webp'};
+ const manifest={firstClassTeacher:'maps/npcs/teacher-v1.webp',carrot:'maps/life/carrot-v1.webp',radish:'maps/life/radish-v1.webp',carrotPlanted:'maps/life/carrot-planted-v1.webp',radishPlanted:'maps/life/radish-planted-v1.webp',saessakSeated:'maps/npcs/saessak-seated-v1.webp',workers:'maps/npcs/squirrel-workers-v1.webp',woods:'maps/life/woods-pixel-v1.webp',bellFrame:'maps/life/bell-frame-v1.webp',saessakPoint:'maps/npcs/saessak-point-v1.webp',toriNote:'maps/npcs/tori-note-v1.webp',duri:'maps/npcs/duri-anime-v2.webp',prologueBell:'maps/life/prologue-bell-v1.webp',invitation:'maps/life/invitation-harmony-v2.webp',campus:'maps/life/campus-pixel-v1.webp',restored:'maps/life/restored-pixel-v1.webp',room:'maps/life/room-pixel-v1.webp',classroom:'maps/life/classroom-pixel-v1.webp',classroomClosed:'maps/life/classroomClosed-pixel-v1.webp',saessak:'maps/npcs/saessak-anime-v2.webp',tori:'maps/npcs/tori-anime-v2.webp',bench:'maps/life/bench-harmony-v2.webp',weed:'maps/life/weed-harmony-v2.webp',branch:'maps/life/branch-harmony-v2.webp',soil:'maps/life/soil-harmony-v2.webp',sprout:'maps/life/sprout-harmony-v2.webp',flower:'maps/life/flower-harmony-v2.webp',flowerPink:'maps/life/flowerPink-harmony-v2.webp',flowerBlue:'maps/life/flowerBlue-harmony-v2.webp',brokenBench:'maps/life/brokenBench-harmony-v2.webp',readingNook:'maps/life/readingNook-harmony-v2.webp',lantern:'maps/life/lantern-harmony-v2.webp'};
  function harvestUse(kind,open=false){
   if(!valid()||mode!=='play'||working()||stopped||document.hidden)return false;
   const vase=kind==='vase';
-  if(scene!==(vase?'classroom':'room')||distance(pos,vase?VASE_TARGET:COOK_TARGET)>=76)return false;
+  if(scene!==(vase?'classroom':'room')||distance(pos,vase?VASE_TARGET:roomFurniture.get('cookingTable').target)>=76)return false;
   if(open)(vase?flowerDisplay:cooking).open();
   return true;
  }
@@ -275,7 +285,7 @@ export function installSchoolLife(ctx){
   }
  }
  function avatarImages(){avatar=SLOTS.map(id=>document.getElementById(id)).filter(el=>el&&el.getAttribute('src')&&!el.classList.contains('hidden'));const next=owner+'|'+ownerToken+'|'+avatar.map(i=>i.id+':'+i.src).join('|');if(next!==seatedAvatarKey){clearReaction();seating.cancel();seatedAvatarKey=next;}playerAvatar.update(avatar,owner+'|'+ownerToken);}
- function open(){residentDaylight=schoolDaylight();nextWeatherCheck=0;nextPondSound=0;doorArrivalAt=null;drawerOpen=false;pumpUntil=0;selectedCrop=null;clearReaction();toolAttachment=null;seating.cancel();if(!ctx.getStudent()?.id)return;replayOrigin=null;prologue.stop();invitation.stop();arrival.stop();dialogue.stop(true);queuedArrival=null;queuedToast=null;feedback.reset();doorAction.stop();repair.stop();buildIntent=null;blockedNotice=null;look='d';focusBack=document.activeElement;owner=String(ctx.getStudent().id);ownerToken=String(ctx.getToken?.()||'');cloud.reset();heldTool='';gesture=null;state=freshLife();scene='room';pos={x:800,y:725};cloudStatus='loading';readError=false;saveError=false;avatarImages();mode='title';stopped=false;host.showModal();startMusic();loadState();void ground.activate(owner,ownerToken);void garden.activate(owner,ownerToken);void flowerDisplay.store.activate(owner,ownerToken);void cooking.store.activate(owner,ownerToken);void wish.store.activate(owner,ownerToken);void story.store.activate(owner,ownerToken);$('lifeTitle').hidden=false;$('lifeHud').hidden=true;overlay.hidden=true;keys.clear();path=[];resize();if(!assetsReady)loadAssets();updateTitle();lastTime=0;cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);$('lifeStart').focus();}
+ function open(){discovery.resetGuide();greetings.reset();residentDaylight=schoolDaylight();nextWeatherCheck=0;nextPondSound=0;doorArrivalAt=null;drawerOpen=false;pumpUntil=0;selectedCrop=null;clearReaction();toolAttachment=null;seating.cancel();if(!ctx.getStudent()?.id)return;replayOrigin=null;prologue.stop();invitation.stop();arrival.stop();dialogue.stop(true);queuedArrival=null;queuedToast=null;feedback.reset();doorAction.stop();repair.stop();buildIntent=null;blockedNotice=null;look='d';focusBack=document.activeElement;owner=String(ctx.getStudent().id);ownerToken=String(ctx.getToken?.()||'');cloud.reset();heldTool='';gesture=null;state=freshLife();scene='room';pos={x:800,y:725};cloudStatus='loading';readError=false;saveError=false;avatarImages();mode='title';stopped=false;host.showModal();startMusic();loadState();void ground.activate(owner,ownerToken);void garden.activate(owner,ownerToken);void flowerDisplay.store.activate(owner,ownerToken);void cooking.store.activate(owner,ownerToken);void wish.store.activate(owner,ownerToken);void story.store.activate(owner,ownerToken);$('lifeTitle').hidden=false;$('lifeHud').hidden=true;overlay.hidden=true;keys.clear();path=[];resize();if(!assetsReady)loadAssets();updateTitle();lastTime=0;cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);$('lifeStart').focus();}
  function close(){market.store.deactivate();cooking.store.deactivate();flowerDisplay.store.deactivate();seedShop.store.deactivate();selectedCrop=null;gardenIntent=null;garden.deactivate();ground.deactivate();clearReaction();toolAttachment=null;seating.cancel();if(!host.open)return;replayOrigin=null;story.cancelView();story.store.deactivate();wish.close();wish.store.deactivate();prologue.stop();invitation.stop();arrival.stop();dialogue.stop(true);queuedArrival=null;queuedToast=null;feedback.reset();doorAction.stop();repair.stop();buildIntent=null;blockedNotice=null;gesture=null;heldTool='';if(mode==='play'&&!saveError&&!readError&&valid())mutate(s=>{s.position={...pos};s.scene=scene;});keys.clear();path=[];fish=null;host.close();playerAvatar.reset();cancelAnimationFrame(frame);stopSound();focusBack?.focus?.({preventScroll:true});}
  function finishPrologue(){
   if(!valid()||mode!=='intro')return;
@@ -299,25 +309,55 @@ export function installSchoolLife(ctx){
   if(showNotebook&&origin&&origin.owner===owner&&origin.token===ownerToken&&origin.state===state&&origin.scene===scene&&distance(origin.position,pos)<1)notebook.journal('memory');
   else hideOverlay();
  }
+ function discoverSchool(){
+  if(!discovery.active()||scene!=='campus'||cloudStatus!=='ready')return;
+  const destination={x:800,y:800};
+  if(!mutate(s=>{delete s.opening.discovery;s.opening.step=1;s.position=destination;}))return;
+  pos=destination;keys.clear();path=[];look='u';doorArrivalAt=performance.now();refresh();toast('학교를 발견했다!');
+ }
+ function goal(){
+  if(discovery.active())return discovery.goal();
+  return opening.goal()||story.goal();
+ }
  function start(){
   if(assetError){$('lifeStart').disabled=true;loadAssets();return;}
   if(cloudStatus!=='ready'){cloud.show();return;}
   if(!assetsReady||!valid())return;
   keys.clear();path=[];$('lifeTitle').hidden=true;
-  if(!state.intro&&!state.started&&!state.opening.legacy){mode='intro';$('lifeHud').hidden=true;prologue.start();return;}
+  if(!state.intro&&!state.started&&!state.opening.legacy&&!discovery.active()){mode='intro';$('lifeHud').hidden=true;prologue.start();return;}
   mode='play';$('lifeHud').hidden=false;refresh();
-  if(!state.started)mutate(s=>s.started=true);
+  if(!state.started)mutate(s=>{s.started=true;if(discovery.active())s.intro=true;});
   canvas.focus({preventScroll:true});
  }
  function title(){clearReaction();toolAttachment=null;seating.cancel();story.cancelView();replayOrigin=null;wish.close();prologue.stop();invitation.stop();arrival.stop();dialogue.stop(true);queuedArrival=null;queuedToast=null;feedback.reset();doorAction.stop();repair.stop();buildIntent=null;keys.clear();path=[];fish=null;$('lifeFish').hidden=true;if(mode==='play'&&!saveError&&!readError)mutate(()=>{});mode='title';overlay.hidden=true;$('lifeTitle').hidden=false;$('lifeHud').hidden=true;updateTitle();$('lifeStart').focus();}
- function refresh(){if(!host.open)return;$('lifePlace').textContent=names[scene];$('lifeClock').textContent=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());$('lifeLevel').textContent=`${ctx.getStudent()?.nickname||'모험가'} · Lv. ${level()}`;$('lifeTask').innerHTML=svg('book')+'<span><small>받은 부탁</small><strong>'+esc(opening.goal()||story.goal())+'</strong></span>';$('lifeTask').hidden=!(opening.goal()||story.goal());updateSave();nearId=null;}
+ function refresh(){if(!host.open)return;$('lifePlace').textContent=scene==='campus'&&discovery.active()?'집 앞':names[scene];$('lifeClock').textContent=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());$('lifeLevel').textContent=`${ctx.getStudent()?.nickname||'모험가'} · Lv. ${level()}`;refreshTask();updateSave();nearId=null;}
+ function refreshTask(){
+  const task=$('lifeTask'),hint=goal(),label=discovery.roomGuide()?'조작 안내':'받은 부탁';
+  const content=label+'|'+hint;
+  if(task.dataset.content!==content){
+   task.dataset.content=content;
+   task.setAttribute('aria-label',label+' 펼치기');
+   task.innerHTML=svg('book')+'<span><small>'+label+'</small><strong>'+esc(hint)+'</strong></span>';
+  }
+  task.hidden=!hint;
+ }
+ function openTask(){
+  if(seating.active()||working()||stopped||document.hidden)return;
+  if(discovery.active())discovery.openGuide();
+  else journal();
+ }
  function hideOverlay(){clearReaction();seating.cancel();story.cancelView();wish.close();arrival.stop();dialogue.stop();queuedArrival=null;invitation.stop();gesture=null;overlay.hidden=true;overlay.replaceChildren();keys.clear();path=[];($('lifeUse').hidden?canvas:$('lifeUse')).focus({preventScroll:true});}
  function showConversation(kind,finish){hideOverlay();const origin={scene,state,position:{...pos},owner,token:ownerToken};fish=null;$('lifeFish').hidden=true;dialogue.start(kind,()=>valid()&&mode==='play'&&cloudStatus==='ready'&&!syncVisible()&&owner===origin.owner&&ownerToken===origin.token&&scene===origin.scene&&state===origin.state&&distance(pos,origin.position)<=1,finish);}
  function talk(name,text,choices=[{label:'확인'}],face){clearReaction();arrival.stop();dialogue.stop();queuedArrival=null;invitation.stop();const origin={scene,position:{...pos},state};keys.clear();path=[];fish=null;$('lifeFish').hidden=true;overlay.hidden=false;overlay.innerHTML=`<section class="life-dialog" role="dialog" aria-label="${esc(name)}의 이야기"><div class="life-speaker">${esc(name)}</div>${face?`<img class="life-face" src="${manifest[face]}" alt="">`:''}<p>${esc(text)}</p><div class="life-choices"></div></section>`;for(const choice of choices){const b=document.createElement('button');b.className='life-choice';b.textContent=choice.label;b.onclick=()=>{if(!valid()||mode!=='play'||overlay.hidden||!overlay.contains(b)||origin.scene!==scene||origin.state!==state||distance(origin.position,pos)>76)return;hideOverlay();choice.run?.();};overlay.querySelector('.life-choices').append(b);}overlay.querySelector('button')?.focus({preventScroll:true});}
  function book(title,html){clearReaction();arrival.stop();dialogue.stop();queuedArrival=null;invitation.stop();feedback.cancel();doorAction.stop();repair.stop();buildIntent=null;keys.clear();path=[];fish=null;gesture=null;$('lifeFish').hidden=true;overlay.hidden=false;overlay.innerHTML=`<section class="life-book" role="dialog" aria-label="${esc(title)}"><header class="life-book-head"><h2>${esc(title)}</h2><button class="life-book-close" aria-label="수첩 닫기">×</button></header><div class="life-book-body">${html}</div></section>`;overlay.querySelector('button').onclick=hideOverlay;overlay.querySelector('button')?.focus({preventScroll:true});}
  function bag(){if(!seating.active()&&!working()&&!stopped&&!document.hidden)notebook.bag();}
  function journal(){if(!seating.active()&&!working()&&!stopped&&!document.hidden)notebook.journal();}
- function map(){if(seating.active()||working()||stopped||document.hidden)return;book('우리 학교 산책 지도','<canvas class="life-map-canvas" id="lifeMapCanvas" width="750" height="500" aria-label="왼쪽 내 방, 위쪽 학교, 가운데 화단, 오른쪽 연못"></canvas><p>집 → 앞마당 → 학교 · 오른쪽에는 연못<br>바닥 클릭: 이동 · 가까운 대상: 행동</p><p class="life-remember">방향키 / WASD 걷기 · E / Enter 표시된 행동 · Space 폴짝 · Esc 수첩 닫기</p>');const c=$('lifeMapCanvas').getContext('2d');c.drawImage(assets.campus,0,0,750,500);c.font='17px SchoolLife';c.textAlign='center';for(const [text,x,y]of[['내 방',120,265],['학교',390,205],['꽃밭',310,320],['연못',625,430]]){c.fillStyle='#fff6dc';c.fillRect(x-35,y-18,70,26);c.fillStyle='#405d3f';c.fillText(text,x,y);}if(scene==='campus'){c.fillStyle='#e17d59';c.beginPath();c.arc(pos.x/1600*750,pos.y/1067*500,6,0,Math.PI*2);c.fill();}}
+ function map(){if(seating.active()||working()||stopped||document.hidden)return;
+  if(discovery.active()){
+   discovery.openGuide();
+   return;
+  }
+  book('우리 학교 산책 지도','<canvas class="life-map-canvas" id="lifeMapCanvas" width="750" height="500" aria-label="왼쪽 내 방, 위쪽 학교, 가운데 화단, 오른쪽 연못"></canvas><p>집 → 앞마당 → 학교 · 오른쪽에는 연못<br>바닥 클릭: 이동 · 가까운 대상: 행동</p><p class="life-remember">방향키 / WASD 걷기 · E / Enter 표시된 행동 · Space 폴짝 · Esc 수첩 닫기</p>'+(discovery.routeArchive()?'<button type="button" class="life-choice" id="lifeDiscoveryArchive">첫 등굣길 지도</button>':''));if($('lifeDiscoveryArchive'))$('lifeDiscoveryArchive').onclick=()=>discovery.drawMap(true);const c=$('lifeMapCanvas').getContext('2d');c.drawImage(assets.campus,0,0,750,500);c.font='17px SchoolLife';c.textAlign='center';for(const [text,x,y]of[['내 방',120,265],['학교',390,205],['꽃밭',310,320],['연못',625,430]]){c.fillStyle='#fff6dc';c.fillRect(x-35,y-18,70,26);c.fillStyle='#405d3f';c.fillText(text,x,y);}if(scene==='campus'){c.fillStyle='#e17d59';c.beginPath();c.arc(pos.x/1600*750,pos.y/1067*500,6,0,Math.PI*2);c.fill();}}
  function residents(){const use=residentUse(state,repair.view(performance.now(),reduced.matches),story.phase()===13?residentDaylight:null);if(use.saessak?.activity==='bench'&&!assets.saessakSeated?.naturalWidth)use.saessak=null;return use;}
  const doors={
   room:{id:'door',x:800,y:965,label:'앞마당으로',action:'나가기',kind:'exit',target:'campus',landing:{x:260,y:570},look:'d'},
@@ -325,10 +365,10 @@ export function installSchoolLife(ctx){
   home:{id:'home',x:260,y:548,label:'내 방으로',action:'들어가기',kind:'exit',target:'room',landing:{x:800,y:920},look:'u'},
   school:{id:'schoolDoor',x:815,y:435,label:'교실로',action:'들어가기',kind:'exit',target:'classroom',landing:{x:800,y:915},look:'u'}
  };
- const drawer={id:'roomDrawer',x:1320,y:520,label:'내 방 책상 서랍',kind:'drawer'};
- const pump={id:'yardPump',x:480,y:485,label:'마당의 물펌프',action:'펌프 누르기',kind:'pump'};
- const pressedLeaf={id:'pressedLeaf',x:186,y:655,label:'책상 위 눌러 말린 잎',action:'살펴보기',kind:'pressedLeaf'};
- const classroomShelf={id:'classroomShelf',x:1305,y:510,label:'교실 책장',action:'책 고르기',kind:'classroomShelf'};
+ const roomFurniture=createRoomFurniture();
+ const pump=sceneObject('campus','yardPump');
+ const pressedLeaf=sceneObject('classroom','pressedLeaf');
+ const classroomShelf=sceneObject('classroom','classroomShelf');
  function readClassroomShelf(){
   const list=[
    {title:'뒤숲 관찰 수첩',text:'개울은 길 바로 옆을 흐른다.\n 돌에 부딪힌 물은 잠깐 하얘졌다가 다시 투명해진다.'},
@@ -338,12 +378,17 @@ export function installSchoolLife(ctx){
   browse();
  }
  function baseEntities(){
-  if(scene==='room')return [COOK_TARGET,doors.room,{...drawer,action:drawerOpen?'서랍 닫기':'서랍 열기'},{id:'plant',x:1400,y:630,label:'내 방의 작은 화분',action:'꾸미기',kind:'plant'}];
+  if(scene==='room')return [roomFurniture.get('cookingTable').target,doors.room,{...roomFurniture.get('roomDrawer').target,action:drawerOpen?'서랍 닫기':'서랍 열기'},roomFurniture.get('plant').target];
   if(scene==='classroom')return [VASE_TARGET,...(state.opening.legacy||state.opening.step===7?[classroomShelf,pressedLeaf]:[]),doors.classroom,{id:'tori',x:1060,y:615,label:'부옹',action:'대화',kind:'npc'},...DUST.map(([x,y],i)=>({id:'dust'+i,x,y,index:i,label:'먼지 쓸기',action:'쓸기',kind:'dust'})).filter(o=>!state.dust.includes(o.index)),{id:'library',x:1160,y:775,label:'작은 책쉼터',action:state.projects.includes('library')?'쉬기':'살피기',kind:'project'}];
   return [doors.home,doors.school,pump,{id:'saessak',x:540,y:540,label:'키토',action:'대화',kind:'npc'},{id:'pond',x:1155,y:786,label:'연못 낚시',action:'낚시하기',kind:'pond'},{id:'bench',x:945,y:610,label:'나무 벤치',action:state.projects.includes('bench')?'쉬기':'살피기',kind:'project'},{id:'school',x:935,y:457,label:'학교에 새 봄빛',action:construction()?.status==='building'?'공사 확인':construction()?.status==='ready'?'완공 확인':'살피기',kind:'project'},{id:'garden',x:805,y:591,label:'넓어진 꽃밭',action:'살피기',kind:'project'},{id:'lights',x:970,y:946,label:'등굣길 꽃등',action:'살피기',kind:'project'},...WEEDS.map(([x,y],i)=>({id:'weed'+i,x,y,index:i,label:'잡초 뽑기',action:'뽑기',kind:'weed'})).filter(o=>!state.weeds.includes(o.index)),...BRANCHES.map(([x,y],i)=>({id:'branch'+i,x,y,index:i,label:'나뭇가지 줍기',action:'줍기',kind:'branch'})).filter(o=>!state.branches.includes(o.index)),...FLOWERS.slice(0,state.projects.includes('garden')?6:3).map(([x,y],i)=>({id:'flower'+i,x,y,index:i,label:flowers()[i].stage===0?'빈 흙':cropOf(flowers()[i].kind).name,action:flowers()[i].stage===0?'심기':flowers()[i].stage<3?'물 주기':'살피기',kind:'flower'}))];
  }
- function entities(){const currentResidents=residents();return [...baseEntities().map(e=>currentResidents[e.id]?{...e,...currentResidents[e.id].target}:e).filter(e=>e.id!=='tori'||opening.toriVisible()).filter(e=>e.kind!=='project'||state.projects.includes(e.id)||level()>=PROJECTS.find(p=>p.id===e.id).level),...opening.entities(scene),...memories.entities(scene),...story.entities(scene)];}
- function blocked(x,y){if(x<80||x>1520||y<410||y>1000)return true;if(scene==='campus'){if(story.blocksGate(x,y))return true;if(x<440&&y<535)return true;if(x>405&&x<1220&&y<405)return true;if(((x-1360)/208)**2+((y-650)/172)**2<1.07)return true;return false;}if(y<470)return true;if(scene==='room'&&((x<430&&y<550)||(x>1150&&y<510)))return true;return false;}
+ function entities(){
+  if(discovery.active()){
+   if(scene==='campus')return [doors.home,...discovery.targets()];
+   if(scene==='room')return baseEntities();
+  }
+  const currentResidents=residents();return [...baseEntities().map(e=>currentResidents[e.id]?{...e,...currentResidents[e.id].target}:e).filter(e=>e.id!=='tori'||opening.toriVisible()).filter(e=>e.kind!=='project'||state.projects.includes(e.id)||level()>=PROJECTS.find(p=>p.id===e.id).level),...opening.entities(scene),...(scene==='classroom'?firstClass.targets():[]),...memories.entities(scene),...story.entities(scene)];}
+ function blocked(x,y){if(scene==='campus'&&discovery.active())return discovery.blocks(x,y);return sceneBlocked(scene,x,y,(gx,gy)=>story.blocksGate(gx,gy),roomFurniture.blocks);}
  function navigate(tx,ty){
   if(seating.active()||working()||stopped||document.hidden)return;
   const step=32,cols=50,rows=34,cell=(x,y)=>[clamp(Math.round(x/step),3,47),clamp(Math.round(y/step),13,31)],start=cell(pos.x,pos.y),end=cell(tx,ty),key=(x,y)=>y*cols+x;
@@ -364,15 +409,16 @@ export function installSchoolLife(ctx){
   if(fish){reel();return;}
   if(cloudStatus!=='ready'){toast(cloudStatus==='saving'?'저장 중…':'저장 확인 필요');if(cloudStatus!=='saving')cloud.show();return;}
   if(performance.now()<actionUntil)return;nearest();if(heldTool==='can'&&near?.kind==='flower'){useTool();return;}if(!near){toast('너무 멀다.');return;}const e={...near};actionUntil=performance.now()+400;clearReaction();path=[];keys.clear();face(e);
-  if(memories.handle(e,assets)){story.decorateMemory(e);return;}const gardenGreeting=e.id==='saessak'&&residents().saessak?.activity==='garden';if(story.handle(e)||!gardenGreeting&&opening.handle(e))return;
+  if(scene==='campus'&&discovery.handle(e,pos))return;
+  if(memories.handle(e,assets)){story.decorateMemory(e);return;}const gardenGreeting=e.id==='saessak'&&residents().saessak?.activity==='garden';if(story.handle(e)||!gardenGreeting&&opening.handle(e)||scene==='classroom'&&firstClass.handle(e))return;
   if(e.kind==='exit'){
    const {target}=e;
-   const firstArrival=scene==='room'&&target==='campus'&&!state.opening.legacy&&state.opening.step===1&&!arrivalSeen();
+   const firstArrival=!discovery.active()&&scene==='room'&&target==='campus'&&!state.opening.legacy&&state.opening.step===1&&!arrivalSeen();
    const dest=firstArrival?{x:295,y:575}:{...e.landing};
    if(mutate(s=>{s.scene=target;s.position=dest;if(target==='classroom'&&s.opening.step===3)s.opening.step=4})){
-    scene=target;pos=dest;look=e.look;jump=0;residentDaylight=schoolDaylight();drawerOpen=false;pumpUntil=0;refresh();
+    scene=target;pos=dest;look=e.look;jump=0;discovery.enterScene(target);greetings.reset();residentDaylight=schoolDaylight();drawerOpen=false;pumpUntil=0;refresh();
     if(firstArrival)queuedArrival={owner,token:ownerToken,state,position:{...dest}};
-    else{doorArrivalAt=performance.now();toast(names[scene]);}
+    else{doorArrivalAt=performance.now();toast(scene==='campus'&&discovery.active()?'집 앞':names[scene]);}
    }
    return;
   }
@@ -382,7 +428,7 @@ export function installSchoolLife(ctx){
   if(e.kind==='cook'){cooking.open();return;}
   if(e.kind==='vase'){flowerDisplay.open();return;}
   if(e.kind==='drawer'){
-   drawerOpen=!drawerOpen;nearId=null;
+   drawerOpen=!drawerOpen;nearId=null;discovery.useRoomItem();refreshTask();
    toast(drawerOpen?'서랍을 열었다. 봉투와 연필이 가지런하다.':'서랍을 닫았다.');
    return;
   }
@@ -396,7 +442,7 @@ export function installSchoolLife(ctx){
    talk(pressedLeaf.label,'잎맥 사이로 햇빛이 비친다. 받침 종이에 작은 글씨가 있다. “오늘은 잎이 노랗게 물든 날.”');
    return;
   }
-  if(e.kind==='plant'){if(state.roomPlant<0)talk('작은 선반','학교에서 키운 꽃 모양의 화분을 놓는 자리.');else talk('나의 작은 화분',FLOWER_NAMES[state.roomPlant]+' 화분. 학교에서 키운 꽃과 같은 모양이다.');return;}
+  if(e.kind==='plant'){discovery.useRoomItem();refreshTask();if(state.roomPlant<0)talk('작은 선반','학교에서 키운 꽃 모양의 화분을 놓는 자리.');else talk('나의 작은 화분',FLOWER_NAMES[state.roomPlant]+' 화분. 학교에서 키운 꽃과 같은 모양이다.');return;}
   if(e.kind==='project'){if(e.id==='garden'&&(!garden.snapshot().enrolled||garden.snapshot().status!=='ready')){gardenPanel();return;}const p=PROJECTS.find(p=>p.id===e.id);if(e.id==='school'&&schoolConstruction())return;if(state.projects.includes(e.id)){if(e.id==='bench'||e.id==='library'){sit(e.id);}else talk(p.name,'수리가 끝났다.');return;}const reason=projectRequirement(lifeView(),p.id,level());if(reason){talk(p.name,reason+`\n${p.description}`,[{label:'확인'},{label:'학교 수첩',run:journal}]);return;}if(p.id==='school'){talk('학교 외관','지붕과 벽을 고친다. 내일 완공.\n나뭇가지 5개 필요',[{label:'공사 시작',run:()=>{if(!projectRequirement(lifeView(),'school',level()))buildSchool('start_school');}},{label:'돌아가기'}]);return;}talk(p.name,p.description+(p.wood?`\n나뭇가지 ${p.wood}개 필요`:''),[{label:'함께 고치기',run:()=>{if(projectRequirement(lifeView(),p.id,level()))return;if(mutate(s=>{s.projects.push(p.id);s.wood-=p.wood;})){clearReaction();gesture=null;keys.clear();path=[];jump=0;repair.start(p);workControls();const duration=reduced.matches?1000:REPAIR_MS;laterToast(p.name+' 완성',duration);react('joy',duration);}}},{label:'조금 이따가'}]);return;}
   if(e.kind==='pond'){heldTool='rod';look='r';facing=-1;fish={phase:'wait',at:performance.now(),bite:performance.now()+1700+Math.random()*1600};$('lifeFish').hidden=false;playFoley('pond');nextPondSound=performance.now()+3800;}
  }
@@ -483,7 +529,7 @@ export function installSchoolLife(ctx){
   g.restore();
  }
  function drawOpenDrawer(){
-  g.save();g.translate(1370,393);
+  g.save();g.translate(roomFurniture.get('roomDrawer').art.x,roomFurniture.get('roomDrawer').art.y);
   g.fillStyle='#613d2a';g.fillRect(-29,-8,58,17);
   g.fillStyle='#a5693e';g.fillRect(-31,3,62,17);
   g.fillStyle='#d89b63';g.fillRect(-31,16,62,8);
@@ -500,7 +546,7 @@ export function installSchoolLife(ctx){
   g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);g.fillStyle=indoor?'#514035':'#95b27c';g.fillRect(0,0,W,H);
   if(mode==='intro'||mode==='replay'){prologue.draw(g,assets,W,H,t,reduced.matches,stopped||document.hidden);return;}
   if(mode==='title'&&!assets.campus)return;if(mode!=='title'&&!assetsReady)return;
-  if(mode==='title'){const s=Math.max(W/1536,H/1024)*1.05;g.drawImage(assets.campus,(W-1536*s)/2+Math.sin(t*.00004)*12,(H-1024*s)/2,1536*s,1024*s);if(!reduced.matches){for(let i=0;i<15;i++){const x=(i*139+t*.018)% (W+40)-20,y=(i*79+t*.009)%H;g.save();g.translate(x,y);g.rotate(t*.0006+i);ellipse(0,0,5,2.5,i%2?'#f8e6b6bb':'#d3e1a2aa');g.restore();}}return;}
+  if(mode==='title'){const s=Math.max(W/1536,H/1024)*1.05;g.drawImage(discovery.active()&&assets.room?assets.room:assets.campus,(W-1536*s)/2+Math.sin(t*.00004)*12,(H-1024*s)/2,1536*s,1024*s);if(!reduced.matches){for(let i=0;i<15;i++){const x=(i*139+t*.018)% (W+40)-20,y=(i*79+t*.009)%H;g.save();g.translate(x,y);g.rotate(t*.0006+i);ellipse(0,0,5,2.5,i%2?'#f8e6b6bb':'#d3e1a2aa');g.restore();}}return;}
   // Fit the room on desktop. Portrait screens keep enough scale to read props and pan sideways.
   const baseScale=indoor?Math.min(H/1067,Math.max(W/1600,W<H?.52:0)):S;
   const visibleWidth=W/baseScale,visibleHeight=H/baseScale;
@@ -510,7 +556,17 @@ export function installSchoolLife(ctx){
   viewScale=arrivalView?.scale||baseScale;
   avatarScale=indoor?clamp(S/baseScale*1.12,1.32,1.8):1;
   if(arrivalView)camera={x:arrivalView.x,y:arrivalView.y};
-  g.scale(viewScale,viewScale);g.translate(-camera.x,-camera.y);const visibleState=construction()?.status==='ready'?[...new Set([...state.projects,'school'])]:state.projects;const visualProjects=visibleState.filter(id=>repair.visible(id,visibleState,t,reduced.matches));const backdrop=assets[scene==='campus'?(visualProjects.includes('school')?'restored':'campus'):scene==='classroom'&&!state.opening.legacy&&state.opening.step<5?'classroomClosed':scene];if(scene==='classroom')opening.drawClassroom(g,assets);else g.drawImage(backdrop,0,0,1600,1067);const props=furnitureDepth.layers(scene,backdrop).map(p=>({...p,draw:()=>p.draw(g)}));
+  g.scale(viewScale,viewScale);g.translate(-camera.x,-camera.y);
+  if(scene==='campus'&&discovery.active()){
+   discovery.draw(g,assets.campus);
+   if(near){g.strokeStyle='#fff5b5';g.lineWidth=3;g.beginPath();g.ellipse(near.x,near.y+8,29,10,0,0,Math.PI*2);g.stroke();}
+   drawPlayer(t);
+   drawWater(g,gesture,t,reduced.matches);
+   if(!reduced.matches)effect.forEach(e=>{g.globalAlpha=Math.max(0,e.life);ellipse(e.x,e.y,4,4,e.color);});g.globalAlpha=1;
+   depthOrder=[{id:'player',y:pos.y}];
+   return;
+  }
+  const visibleState=construction()?.status==='ready'?[...new Set([...state.projects,'school'])]:state.projects;const visualProjects=visibleState.filter(id=>repair.visible(id,visibleState,t,reduced.matches));const backdrop=assets[scene==='campus'?(visualProjects.includes('school')?'restored':'campus'):scene==='classroom'&&!state.opening.legacy&&state.opening.step<5?'classroomClosed':scene];if(scene==='classroom'){opening.drawClassroom(g,assets);firstClass.draw(g);}else g.drawImage(backdrop,0,0,1600,1067);const props=furnitureDepth.layers(scene,backdrop).map(p=>({...p,draw:()=>p.draw(g)}));
   if(scene==='campus'){
    if(rainy)rain.puddles(g,'campus',t,reduced.matches);
    for(const plot of ground.snapshot().plots){const beforeContact=gesture?.kind==='dig'&&gesture.id===plot.cell&&!actionFrame('dig',(t-gesture.at)/gestureDuration(),reduced.matches).impact;if(!plot.tilled&&!(gesture?.cover&&beforeContact))continue;if(beforeContact&&!gesture.cover)continue;const c=groundCell(plot.cell);g.drawImage(assets.soil,c.x-26,c.y-16,52,34);}
@@ -523,7 +579,7 @@ export function installSchoolLife(ctx){
    if(visualProjects.includes('lights')){for(let i=0;i<5;i++){const x=630+i*105,y=931;props.push({id:'lantern'+i,y:y+7,draw:()=>g.drawImage(assets.lantern,x-32,y-103,64,110)});}}
    for(let i=0;i<4;i++){const x=1260+i*48,y=590+Math.sin(t*.0005+i)*90;g.strokeStyle='#d9f3df88';g.lineWidth=2;g.beginPath();g.ellipse(x,y,12+Math.sin(t*.001+i)*3,3,0,0,Math.PI*2);g.stroke();}
 
-  }else if(scene==='room'){if(drawerOpen)props.push({id:drawer.id,y:drawer.y,draw:drawOpenDrawer});props.push({id:'cookingTable',y:565,draw:()=>drawCookingTable(g)});if(state.roomPlant>=0)props.push({id:'roomPlant',y:549,draw:()=>{ellipse(1450,549,20,9,'#946b50');g.fillStyle='#c89468';g.fillRect(1435,531,30,18);flower(1450,530,state.roomPlant,3,true);}});}
+  }else if(scene==='room'){if(drawerOpen){const drawer=roomFurniture.get('roomDrawer');props.push({id:drawer.target.id,y:drawer.depth,draw:drawOpenDrawer});}const table=roomFurniture.get('cookingTable');props.push({id:'cookingTable',y:table.depth,draw:()=>drawCookingTable(g,table.art)});if(state.roomPlant>=0){const plant=roomFurniture.get('plant'),{x,y}=plant.art;props.push({id:'roomPlant',y:plant.depth,draw:()=>{ellipse(x,y,20,9,'#946b50');g.fillStyle='#c89468';g.fillRect(x-15,y-18,30,18);flower(x,y-19,state.roomPlant,3,true);}});}}
   else{props.push({id:'flowerVase',y:529,draw:()=>drawClassroomVase(g,assets,flowerDisplay.store.snapshot().displayed)});DUST.forEach(([x,y],i)=>{if(!state.dust.includes(i)){for(let n=0;n<5;n++)ellipse(x+(n-2)*9,y+Math.sin(n)*6,12,6,'#b5a38399');}});if(visualProjects.includes('library')){props.push({id:'readingNook',y:800,draw:()=>g.drawImage(assets.readingNook,1069,650,182,150)});}}
   if(scene==='classroom'&&(state.opening.legacy||state.opening.step===7)){
    props.push({id:pressedLeaf.id,y:671,draw:()=>{
@@ -540,19 +596,31 @@ export function installSchoolLife(ctx){
   }
   if(gesture?.kind==='dust'&&scene==='classroom')drawSweptDust(g,gesture,(t-gesture.at)/gestureDuration(),reduced.matches);
   for(const p of repair.layers(scene,assets,level(),state.projects,t,reduced.matches))props.push({...p,draw:()=>p.draw(g)});const repairing=repair.view(t,reduced.matches),building=construction();if(!repairing)for(const p of constructionLayers(scene,assets,building,t,reduced.matches||stopped||document.hidden))props.push({...p,draw:()=>p.draw(g)});for(const p of workerLayers(repairing||(scene==='campus'?constructionView(building,t,reduced.matches||stopped||document.hidden):null),assets))props.push({...p,draw:()=>p.draw(g)});
-  memories.draw(g,scene,assets,'photo');story.drawPhotoMarks(g,scene);if(scene==='classroom')props.push({id:'waitingBook',y:527,draw:()=>memories.draw(g,scene,assets,'book')});opening.draw(g,scene,assets,t,reduced.matches);for(const part of story.depth(scene))props.push({...part,draw:()=>story.draw(g,scene,part.id)});
+  memories.draw(g,scene,assets,'photo');story.drawPhotoMarks(g,scene);if(scene==='classroom')props.push({id:'waitingBook',y:527,draw:()=>memories.draw(g,scene,assets,'book')});if(!discovery.active())opening.draw(g,scene,assets,t,reduced.matches);for(const part of story.depth(scene))props.push({...part,draw:()=>story.draw(g,scene,part.id)});
   if(!working(t)&&!seating.active()&&['can','spade','hoe'].includes(heldTool)&&!fish&&overlay.hidden&&scene==='campus'){
    const c=selectedToolCell(),usable=heldTool==='can'||groundAllowed(c.id)&&(ground.snapshot().plots.some(p=>p.cell===c.id&&p.tilled)||!groundObstructed(c.id,state));drawToolTarget(g,c,usable);
   }
   if(path.length){const goal=path[path.length-1];g.strokeStyle='#fff3b9aa';g.lineWidth=2;g.beginPath();g.ellipse(goal.x,goal.y,12,5,0,0,Math.PI*2);g.stroke();}
   if(near&&!repair.active(t,reduced.matches)&&!doorAction.active(t,reduced.matches)&&!seating.active()&&!fish&&!arrival.active()&&!dialogue.active()){g.strokeStyle='#fff5b5';g.lineWidth=3;g.beginPath();g.ellipse(near.x,near.y+8,29,10,0,0,Math.PI*2);g.stroke();}
+  const greet=overlay.hidden&&!stopped&&!document.hidden&&!arrival.active()&&!dialogue.active()&&!working(t);
+  const notice=(id,a)=>greetings.observe(id,a,pos,t,greet);
+  const watch=(id,a,draw)=>{
+   const greeting=notice(id,a);
+   g.save();
+   if(greeting?.side<0){g.translate(a.x*2,0);g.scale(-1,1);}
+   draw();g.restore();
+   paintResidentGreeting(g,id,a,greeting,reduced.matches);
+  };
   const seatId=seating.snapshot()?.id,playerDepth=Math.max(pos.y,seatId==='bench'?596:seatId==='library'?801:0),people=[...props,{id:'player',y:playerDepth,actor:{left:pos.x-100*avatarScale,right:pos.x+100*avatarScale,top:pos.y-190*avatarScale,bottom:pos.y+30*avatarScale},draw:()=>drawPlayer(t)}];if(scene==='campus'){
    const use=residents().saessak,a=use||{...dialogue.actor('saessak'),w:69,h:103},depth=use?.depth||a.y;
-   people.push({id:'saessak',y:depth,actor:{left:a.x-a.w/2,right:a.x+a.w/2,top:a.y-a.h,bottom:a.y+8},draw:()=>{if(use?.activity==='bench')g.drawImage(assets.saessakSeated,a.x-a.w/2,a.y-a.h,a.w,a.h);else arrival.reaction(g,bob=>sprite(dialogue.pose('saessak')||assets.saessak,a.x,a.y,a.w,a.h,bob));paintResidentActivity(g,use,t,reduced.matches,assets.can);placeName($('lifeNpcName'),'키토',a.x,use?.activity==='bench'?622:use?a.y+17:557);}});
+   people.push({id:'saessak',y:depth,actor:{left:a.x-a.w/2,right:a.x+a.w/2,top:a.y-a.h,bottom:a.y+8},draw:()=>{if(use?.activity==='bench')g.drawImage(assets.saessakSeated,a.x-a.w/2,a.y-a.h,a.w,a.h);else watch('saessak',a,()=>arrival.reaction(g,bob=>sprite(dialogue.pose('saessak')||assets.saessak,a.x,a.y,a.w,a.h,bob)));if(use?.activity==='bench')paintResidentGreeting(g,'saessak',a,notice('saessak',a),reduced.matches);paintResidentActivity(g,use,t,reduced.matches,assets.can);placeName($('lifeNpcName'),'키토',a.x,use?.activity==='bench'?622:use?a.y+17:557);}});
   }if(scene==='classroom'&&opening.toriVisible()){
    const use=residents().tori,a=use||{...dialogue.actor('tori'),w:dialogue.pose('tori')?72:81,h:108};
-   people.push({id:'tori',y:use?.depth||a.y,actor:{left:a.x-a.w/2,right:a.x+a.w/2,top:a.y-a.h,bottom:a.y+8},draw:()=>{sprite(dialogue.pose('tori')||assets.tori,a.x,a.y,a.w,a.h);paintResidentActivity(g,use,t,reduced.matches);}});
-  }for(const p of story.people(scene))people.push({id:p.key,y:p.y,actor:{left:p.x-p.w/2,right:p.x+p.w/2,top:p.y-p.h,bottom:p.y+8},draw:()=>sprite(assets[p.key],p.x,p.y,p.w,p.h)});people.sort((a,b)=>a.y-b.y);depthOrder=people.map(p=>({id:p.id,y:p.y}));people.forEach(p=>{if(p.bounds&&!people.some(a=>a.actor&&a.y<p.y&&a.actor.left<p.bounds.right&&a.actor.right>p.bounds.left&&a.actor.top<p.bounds.bottom&&a.actor.bottom>p.bounds.top))return;p.draw();});if(fish&&toolAttachment?.tip){line([[toolAttachment.tip.x,toolAttachment.tip.y],[1280,fish.phase==='bite'?741:734]],'#f1e9c9',1.5);ellipse(1280,fish.phase==='bite'?741:734,4,5,'#f38762');}
+   people.push({id:'tori',y:use?.depth||a.y,actor:{left:a.x-a.w/2,right:a.x+a.w/2,top:a.y-a.h,bottom:a.y+8},draw:()=>{watch('tori',a,()=>sprite(dialogue.pose('tori')||assets.tori,a.x,a.y,a.w,a.h));paintResidentActivity(g,use,t,reduced.matches);}});
+  }
+  const teacher=scene==='classroom'?firstClass.actor():null;
+  if(teacher)people.push({id:teacher.id,y:teacher.y,actor:{left:teacher.x-teacher.w/2,right:teacher.x+teacher.w/2,top:teacher.y-teacher.h,bottom:teacher.y},draw:()=>sprite(assets.firstClassTeacher,teacher.x,teacher.y,teacher.w,teacher.h)});
+  for(const p of story.people(scene))people.push({id:p.key,y:p.y,actor:{left:p.x-p.w/2,right:p.x+p.w/2,top:p.y-p.h,bottom:p.y+8},draw:()=>watch(p.key,p,()=>sprite(assets[p.key],p.x,p.y,p.w,p.h))});people.sort((a,b)=>a.y-b.y);depthOrder=people.map(p=>({id:p.id,y:p.y}));people.forEach(p=>{if(p.bounds&&!people.some(a=>a.actor&&a.y<p.y&&a.actor.left<p.bounds.right&&a.actor.right>p.bounds.left&&a.actor.top<p.bounds.bottom&&a.actor.bottom>p.bounds.top))return;p.draw();});if(fish&&toolAttachment?.tip){line([[toolAttachment.tip.x,toolAttachment.tip.y],[1280,fish.phase==='bite'?741:734]],'#f1e9c9',1.5);ellipse(1280,fish.phase==='bite'?741:734,4,5,'#f38762');}
   
   opening.drawLight(g,scene);dialogue.draw(g);invitation.drawWorld(g);
   if(gesture?.kind==='weed')drawWeedFragments(g,gesture,(t-gesture.at)/gestureDuration(),reduced.matches);
@@ -587,9 +655,12 @@ export function installSchoolLife(ctx){
     const hitY=!!dy&&blocked(pos.x,yy);if(!hitY)pos.y=yy;
     if(blockedNotice&&(blockedNotice.scene!==scene||distance(blockedNotice,pos)>=28))blockedNotice=null;
     if(hitX||hitY)cannotGo();
-    walked=distance(priorPosition,pos)*S;walkMoving=walked>.001;
+    const moved=distance(priorPosition,pos);
+    if(moved>0&&discovery.roomGuide())discovery.followGuide(moved);
+    walked=moved*S;walkMoving=walked>.001;
     moving=!!(dx||dy);look=lookDirection(dx,dy,look);if(dx)facing=dx<0?1:-1;if(moving)actionUntil=0;
    }
+   if(scene==='campus'&&discovery.active())discovery.approach(pos);
    if(!working(t)&&!seating.active())nearest();if(heldTool==='can'&&near?.kind==='flower')$('lifeUse').hidden=true;else $('lifeUse').hidden=!near;$('lifeTool').hidden=!(heldTool==='can'||['spade','hoe'].includes(heldTool)&&scene==='campus')||!!fish||!overlay.hidden||syncVisible();const covering=['spade','hoe'].includes(heldTool)&&ground.snapshot().plots.some(p=>p.tilled&&p.cell===selectedToolCell()?.id);if($('lifeTool').dataset.tool!==heldTool+covering){$('lifeTool').dataset.tool=heldTool+covering;$('lifeTool').setAttribute('aria-label',['spade','hoe'].includes(heldTool)?(covering?'앞의 빈 땅 덮기':'앞의 땅 파기'):'물뿌리개 사용');$('lifeTool').innerHTML='<span>'+(['spade','hoe'].includes(heldTool)?(covering?'땅 덮기':'땅 파기'):'물 주기')+'</span><small>E</small>';}$('lifeUse').querySelector('small').textContent=heldTool==='can'?'Enter':'E / Enter';if(fish){if(t>=fish.bite&&fish.phase==='wait'){fish.phase='bite';tone(1046,.15);}if(t>fish.bite+1800){fish=null;nearId=null;$('lifeFish').hidden=true;toast('물고기를 놓쳤다.');react('sad');}else{$('lifeFish').innerHTML=fish.phase==='bite'?'지금!<meter min="0" max="1800" value="'+Math.max(0,1800-(t-fish.bite))+'"></meter>':'입질 기다리는 중';$('lifeUseText').textContent=fish.phase==='bite'?'낚기!':'기다리기';$('lifeUse').setAttribute('aria-label',fish.phase==='bite'?'지금 낚싯대 올리기':'찌를 보며 기다리기');}}
   }
   if(seating.active()){const seat=seating.snapshot();$('lifePrompt').hidden=true;$('lifeTool').hidden=true;$('lifeUse').hidden=false;$('lifeUseText').textContent=seat.phase==='rest'?'일어나기':seat.phase==='enter'?'앉는 중':'일어나는 중';$('lifeUse').setAttribute('aria-label',seat.phase==='rest'?'자리에서 일어나기':seat.phase==='enter'?'자리에 앉는 중':'자리에서 일어나는 중');nearId=null;}
@@ -608,10 +679,10 @@ export function installSchoolLife(ctx){
   if(t-clock>1000){clock=t;if(mode==='play')refresh();}
   frame=requestAnimationFrame(tick);
  }
- canvas.addEventListener('pointerdown',e=>{if(seating.active()){if(!stopped&&!document.hidden)seatInput();return;}if(mode!=='play'||!overlay.hidden||syncVisible()||working()||stopped||document.hidden||fish||feedback.busy(performance.now(),reduced.matches))return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/viewScale+camera.x,y=(e.clientY-r.top)/viewScale+camera.y;const clicked=entities().find(o=>distance({x,y},o)<42);clearReaction();const dest=clicked?{x:clicked.x,y:clicked.y+48}:{x,y};navigate(dest.x,dest.y);});
+ canvas.addEventListener('pointerdown',e=>{if(seating.active()){if(!stopped&&!document.hidden)seatInput();return;}if(mode!=='play'||!overlay.hidden||syncVisible()||working()||stopped||document.hidden||fish||feedback.busy(performance.now(),reduced.matches))return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/viewScale+camera.x,y=(e.clientY-r.top)/viewScale+camera.y;const clicked=(scene==='room'&&roomFurniture.targetAt(x,y))||(scene==='classroom'&&firstClass.targetAt(x,y))||entities().find(o=>distance({x,y},o)<42);clearReaction();const dest=clicked?(clicked.access||{x:clicked.x,y:clicked.y+48}):{x,y};navigate(dest.x,dest.y);});
  host.querySelectorAll('[data-dir]').forEach(b=>{b.addEventListener('pointerdown',e=>{if(seating.active()){e.preventDefault();if(!stopped&&!document.hidden)seatInput();return;}if(mode!=='play'||!overlay.hidden||syncVisible()||working()||stopped||document.hidden)return;e.preventDefault();clearReaction();b.setPointerCapture(e.pointerId);path=[];keys.add(b.dataset.dir);look=b.dataset.dir;if(look==='l'||look==='r')facing=look==='l'?1:-1;});for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,()=>keys.delete(b.dataset.dir));});
  $('lifeStart').onclick=start;$('lifeUse').onclick=use;$('lifeTool').onclick=useTool;
- host.addEventListener('click',e=>{const action=e.target.closest('[data-life]')?.dataset.life;if(!action)return;({exit:close,sound:toggleSound,bag,journal,map,retry}[action])?.();});
+ host.addEventListener('click',e=>{const action=e.target.closest('[data-life]')?.dataset.life;if(!action)return;({exit:close,sound:toggleSound,bag,journal,map,task:openTask,retry}[action])?.();});
  host.addEventListener('cancel',e=>{e.preventDefault();if(seating.active()){seatInput();return;}if(syncVisible())cloud.dismiss();else if(mode==='intro')title();else if(mode==='replay')endReplay();else if(!overlay.hidden)hideOverlay();else if(mode==='play')journal();else close();});
  window.addEventListener('keydown',e=>{if(!host.open)return;if(e.target.closest('input,textarea,select'))return;if(mode==='play'&&!overlay.hidden&&story.isView()&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)hideOverlay();return;}if(mode==='replay'&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)endReplay();return;}if(e.key==='Tab'){const items=[...host.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length&&(syncVisible()?$('lifeSyncPanel').contains(b):!overlay.hidden?overlay.contains(b):true));if(items.length){const at=items.indexOf(document.activeElement);if(at<0&&syncVisible()){e.preventDefault();(e.shiftKey?items.at(-1):items[0]).focus();}else if(e.shiftKey&&at<=0){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&at===items.length-1){e.preventDefault();items[0].focus();}}return;}if((mode==='intro'||mode==='replay')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','e','E','Enter',' '].includes(e.key)){if(['Enter',' '].includes(e.key)&&e.target.closest('#lifePrologue button')&&!e.repeat)return;e.preventDefault();e.stopImmediatePropagation();if(e.key==='Enter'&&!e.repeat)prologue.next();return;}const dir={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',a:'l',s:'d',d:'r'}[e.key];if(mode==='play'&&overlay.hidden&&!syncVisible()&&(dir||['e','E','Enter',' '].includes(e.key))){e.preventDefault();e.stopImmediatePropagation();if(working()||stopped||document.hidden)return;if(seatInput())return;if(dir||e.key===' ')clearReaction();if(dir){keys.add(dir);look=dir;if(dir==='l'||dir==='r')facing=dir==='l'?1:-1;}else if(e.key===' '){if(!jump)jump=performance.now();}else if(!e.repeat){if(['can','spade','hoe'].includes(heldTool)&&['e','E'].includes(e.key))useTool();else use();}}},true);
  window.addEventListener('keyup',e=>{if(!host.open)return;const dir={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',a:'l',s:'d',d:'r'}[e.key];if(dir)keys.delete(dir);if(e.key===' '&&mode==='play'&&!syncVisible()&&!e.target.closest('.life-invitation-panel button,.life-arrival-panel button,.life-conversation-panel button')){e.preventDefault();e.stopImmediatePropagation();}},true);
@@ -627,5 +698,5 @@ export function installSchoolLife(ctx){
  const avatarObserver=new MutationObserver(avatarChanged);
  for(const id of SLOTS){const image=document.getElementById(id);if(image){avatarObserver.observe(image,{attributes:true,attributeFilter:['src','class']});image.addEventListener('load',avatarChanged);}}
  document.addEventListener('student-dashboard-updated',()=>{if(!host.open)return;if(!valid())close();else{avatarImages();refresh();updateTitle();}});
- const api={open,close,snapshot:()=>({mode,daylight,weather:mode==='play'&&scene==='campus'&&rainy?'rain':'clear',props:{drawerOpen,pumpFlowing:performance.now()<pumpUntil},view:{camera:{...camera},scale:viewScale,avatarScale,pixelRatio:DPR},prologue:prologue.snapshot(),invitation:invitation.snapshot(),arrival:arrival.snapshot(),conversation:dialogue.snapshot(),wish:wish.snapshot(),story:story.snapshot(),sound,scene,residents:structuredClone(residents()),position:{...pos},look,avatar:playerAvatar.snapshot(),heldTool,market:market.store.snapshot(),cooking:cooking.store.snapshot(),flowerDisplay:flowerDisplay.store.snapshot(),seedShop:seedShop.store.snapshot(),garden:garden.snapshot(),selectedCrop:chosenCrop(),flowers:structuredClone(flowers()),ground:ground.snapshot(),toolTarget:heldTool==='can'?selectedToolCell():['spade','hoe'].includes(heldTool)?selectedToolCell():null,gesture:gesture?.kind||null,seating:seating.snapshot(),planting:gesture?.kind==='plant'?plantingFrame((performance.now()-gesture.at)/PLANT_MS,reduced.matches):null,harvesting:gesture?.kind==='harvest'?harvestFrame((performance.now()-gesture.at)/HARVEST_MS,reduced.matches):null,harvestAttachment:gesture?.kind==='harvest'&&harvestAttachment?structuredClone(harvestAttachment):null,plantingAttachment:gesture?.kind==='plant'&&plantingAttachment?structuredClone(plantingAttachment):null,toolAttachment:toolAttachment&&structuredClone(toolAttachment),depthOrder:depthOrder.map(p=>({...p})),reaction:reactionView&&{...reactionView},reactionPending:reactions.snapshot().pending,working:working(),jumping:!!jump,action:gesture?{...actionFrame(gesture.kind,(performance.now()-gesture.at)/gestureDuration(),reduced.matches),impactShown:!!gesture.impactShown}:null,workers:workerScene(repair.view(performance.now(),reduced.matches)),repair:repair.view(performance.now(),reduced.matches),doorOpening:doorAction.view(performance.now(),reduced.matches),dustSweep:gesture?.kind==='dust'?dustFrame((performance.now()-gesture.at)/gestureDuration(),gesture.direction,reduced.matches):null,weedPull:gesture?.kind==='weed'?weedMotion((performance.now()-gesture.at)/gestureDuration(),reduced.matches):null,windowOpening:windowMotion(),windowLight:scene==='classroom'?opening.lights():[],openingEffect:feedback.busy(performance.now(),reduced.matches),level:level(),near:near?.id||null,entities:entities().map(e=>({id:e.id,x:e.x,y:e.y,kind:e.kind})),goal:opening.goal()||story.goal(),saveError,readError,cloudStatus,cloudRevision:cloud.store.snapshot()?.revision||0,construction:construction(),constructionView:!repair.view(performance.now(),reduced.matches)&&scene==='campus'?constructionView(construction(),performance.now(),reduced.matches||stopped||document.hidden):null,state:structuredClone(state),assetsReady})};window.schoolLife=api;return api;
+ const api={open,close,snapshot:()=>({mode,daylight,weather:mode==='play'&&scene==='campus'&&rainy?'rain':'clear',props:{drawerOpen,pumpFlowing:performance.now()<pumpUntil},view:{camera:{...camera},scale:viewScale,avatarScale,pixelRatio:DPR},prologue:prologue.snapshot(),invitation:invitation.snapshot(),arrival:arrival.snapshot(),conversation:dialogue.snapshot(),wish:wish.snapshot(),story:story.snapshot(),sound,scene,residents:structuredClone(residents()),position:{...pos},look,avatar:playerAvatar.snapshot(),heldTool,market:market.store.snapshot(),cooking:cooking.store.snapshot(),flowerDisplay:flowerDisplay.store.snapshot(),seedShop:seedShop.store.snapshot(),garden:garden.snapshot(),selectedCrop:chosenCrop(),flowers:structuredClone(flowers()),ground:ground.snapshot(),toolTarget:heldTool==='can'?selectedToolCell():['spade','hoe'].includes(heldTool)?selectedToolCell():null,gesture:gesture?.kind||null,seating:seating.snapshot(),planting:gesture?.kind==='plant'?plantingFrame((performance.now()-gesture.at)/PLANT_MS,reduced.matches):null,harvesting:gesture?.kind==='harvest'?harvestFrame((performance.now()-gesture.at)/HARVEST_MS,reduced.matches):null,harvestAttachment:gesture?.kind==='harvest'&&harvestAttachment?structuredClone(harvestAttachment):null,plantingAttachment:gesture?.kind==='plant'&&plantingAttachment?structuredClone(plantingAttachment):null,toolAttachment:toolAttachment&&structuredClone(toolAttachment),depthOrder:depthOrder.map(p=>({...p})),reaction:reactionView&&{...reactionView},reactionPending:reactions.snapshot().pending,working:working(),jumping:!!jump,action:gesture?{...actionFrame(gesture.kind,(performance.now()-gesture.at)/gestureDuration(),reduced.matches),impactShown:!!gesture.impactShown}:null,workers:workerScene(repair.view(performance.now(),reduced.matches)),repair:repair.view(performance.now(),reduced.matches),doorOpening:doorAction.view(performance.now(),reduced.matches),dustSweep:gesture?.kind==='dust'?dustFrame((performance.now()-gesture.at)/gestureDuration(),gesture.direction,reduced.matches):null,weedPull:gesture?.kind==='weed'?weedMotion((performance.now()-gesture.at)/gestureDuration(),reduced.matches):null,windowOpening:windowMotion(),windowLight:scene==='classroom'?opening.lights():[],openingEffect:feedback.busy(performance.now(),reduced.matches),level:level(),near:near?.id||null,entities:entities().map(e=>({id:e.id,x:e.x,y:e.y,kind:e.kind})),goal:goal(),saveError,readError,cloudStatus,cloudRevision:cloud.store.snapshot()?.revision||0,construction:construction(),constructionView:!repair.view(performance.now(),reduced.matches)&&scene==='campus'?constructionView(construction(),performance.now(),reduced.matches||stopped||document.hidden):null,state:structuredClone(state),assetsReady})};window.schoolLife=api;return api;
 }

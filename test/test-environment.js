@@ -8,6 +8,16 @@
     Object.defineProperty(window,name,{value:isolated});
   }
   const blocked=url=>String(url).includes('dgqtxavsymvwjeyyyjle.supabase.co');
+  const developmentDatabase='https://gcgjpfidppaioambcatq.supabase.co';
+  function schoolDiscoveryMode(databaseUrl){
+    if(databaseUrl!==developmentDatabase)return 'off';
+    const here=new URL(window.location.href);
+    const optedIn=url=>url.searchParams.get('schoolDiscovery')==='1';
+    if(optedIn(here))return 'start';
+    const parent=document.referrer?new URL(document.referrer):null;
+    return parent?.origin===here.origin&&optedIn(parent)?'start':'resume';
+  }
+  Object.defineProperty(window,'schoolRpgTestEnvironment',{value:Object.freeze({schoolDiscoveryMode})});
   const fetchOriginal=window.fetch;
   window.fetch=function(input,...args){if(blocked(input?.url||input))return Promise.reject(new Error('테스트 사이트에서는 실제 데이터베이스에 연결할 수 없습니다.'));return fetchOriginal.call(this,input,...args);};
   const open=XMLHttpRequest.prototype.open;
