@@ -15,11 +15,22 @@ export const FURNITURE_MASKS={
  room:[{id:'smallStool',foot:583,polygons:[[[1355,503],[1418,503],[1433,531],[1427,539],[1356,538],[1350,509]],[[1358,537],[1368,538],[1368,582],[1359,582]],[[1417,538],[1427,538],[1427,579],[1417,579]],[[1368,557],[1417,557],[1417,565],[1368,565]]]}]
 };
 export function createFurnitureDepth(){
+ const scaledImages=new WeakMap();
  const paths=new Map(),sx=1600/1536,sy=1067/1024;
+ function worldImage(image){
+  let canvas=scaledImages.get(image);
+  if(!canvas){
+   canvas=document.createElement('canvas');
+   canvas.width=1600;canvas.height=1067;
+   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+   scaledImages.set(image,canvas);
+  }
+  return canvas;
+ }
  function outline(entry){
   if(paths.has(entry))return paths.get(entry);const p=new Path2D();
   for(const polygon of entry.polygons){polygon.forEach(([x,y],i)=>i?p.lineTo(x*sx,y*sy):p.moveTo(x*sx,y*sy));p.closePath();}
   paths.set(entry,p);return p;
  }
- return {layers(scene,image){if(!image?.naturalWidth)return [];return(FURNITURE_MASKS[scene]||[]).map(entry=>{const points=entry.polygons.flat(),bounds={left:Math.min(...points.map(p=>p[0]))*sx,right:Math.max(...points.map(p=>p[0]))*sx,top:Math.min(...points.map(p=>p[1]))*sy,bottom:Math.max(...points.map(p=>p[1]))*sy};return{id:entry.id,y:entry.foot*sy,bounds,draw(g){g.save();g.clip(outline(entry));g.drawImage(image,0,0,1600,1067);g.restore();}};});}};
+ return {layers(scene,image){if(!image?.naturalWidth)return [];return(FURNITURE_MASKS[scene]||[]).map(entry=>{const points=entry.polygons.flat(),bounds={left:Math.min(...points.map(p=>p[0]))*sx,right:Math.max(...points.map(p=>p[0]))*sx,top:Math.min(...points.map(p=>p[1]))*sy,bottom:Math.max(...points.map(p=>p[1]))*sy};return{id:entry.id,y:entry.foot*sy,bounds,draw(g){g.save();g.clip(outline(entry));g.drawImage(worldImage(image),0,0);g.restore();}};});}};
 }

@@ -41,3 +41,30 @@ export function paintResidentActivity(g, resident, time, reducedMotion, can) {
   g.restore();
  }
 }
+
+export function createResidentGreeting() {
+ const visits=new Map();
+ function observe(id,actor,player,time,active) {
+  if(!active)return null;
+  const distance=Math.hypot(player.x-actor.x,player.y-actor.y);
+  let visit=visits.get(id);
+  if(distance>148){visits.delete(id);return null;}
+  if(!visit&&distance<=108){visit={at:time};visits.set(id,visit);}
+  return visit?{side:player.x<actor.x?-1:1,age:time-visit.at}:null;
+ }
+ return {observe,reset:()=>visits.clear()};
+}
+
+const pawColors={saessak:['#805a3e','#f5dfb1'],tori:['#69513e','#d4ad73'],duri:['#6f4735','#e3a671']};
+
+export function paintResidentGreeting(g,id,actor,greeting,reducedMotion){
+ if(!greeting||greeting.age>770)return;
+ const [outline,paw]=pawColors[id],side=greeting.side;
+ const lift=reducedMotion?0:Math.round(Math.sin(greeting.age/55)*4);
+ g.save();g.translate(actor.x,actor.y);
+ g.fillStyle=outline;
+ g.fillRect(side*actor.w*.36-4,-actor.h*.53+lift,8,17);
+ g.fillStyle=paw;
+ g.fillRect(side*actor.w*.36-3,-actor.h*.53+lift,6,9);
+ g.restore();
+}
